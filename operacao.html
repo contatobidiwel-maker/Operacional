@@ -1,0 +1,1240 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Operação</title>
+<style>
+  :root {
+    --bg: #F5F5F7;
+    --panel: #FFFFFF;
+    --panel-2: #FAFAFA;
+    --border: #E5E5EA;
+    --border-strong: #D1D1D6;
+    --text: #1D1D1F;
+    --text-2: #6E6E73;
+    --text-3: #A1A1A6;
+    --accent: #1D1D1F;
+    --accent-soft: #F2F2F2;
+    --blue: #007AFF; --green: #34C759; --orange: #FF9500;
+    --red: #FF3B30; --purple: #AF52DE; --yellow: #FFCC00; --gray: #8E8E93;
+    --shadow-sm: 0 1px 2px rgba(0,0,0,0.04);
+    --shadow: 0 2px 12px rgba(0,0,0,0.06);
+    --shadow-lg: 0 8px 40px rgba(0,0,0,0.12);
+    --r-sm: 8px; --r: 12px; --r-lg: 16px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", Helvetica, Arial, sans-serif;
+    background: var(--bg); color: var(--text); font-size: 14px;
+    -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+    letter-spacing: -0.01em;
+  }
+  button, input, select, textarea { font-family: inherit; font-size: inherit; color: inherit; }
+  button { cursor: pointer; border: none; background: none; }
+
+  header {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(245,245,247,0.85);
+    backdrop-filter: saturate(180%) blur(20px);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    border-bottom: 1px solid var(--border);
+  }
+  .header-inner { max-width: 1280px; margin: 0 auto; padding: 0 24px; height: 56px; display: flex; align-items: center; gap: 24px; }
+  .brand { font-weight: 600; font-size: 15px; letter-spacing: -0.02em; }
+  .brand .dot { display: inline-block; width: 6px; height: 6px; background: var(--accent); border-radius: 50%; margin-right: 8px; vertical-align: middle; }
+  nav.tabs { display: flex; gap: 4px; }
+  nav.tabs button { padding: 6px 12px; border-radius: 8px; color: var(--text-2); font-weight: 500; font-size: 13px; transition: all 0.15s; }
+  nav.tabs button:hover { background: var(--accent-soft); color: var(--text); }
+  nav.tabs button.active { background: var(--text); color: white; }
+  .header-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+
+  .file-indicator {
+    display: none; align-items: center; gap: 6px;
+    padding: 5px 10px; border-radius: 16px;
+    background: #E8F8EE; color: #1B7A36;
+    font-size: 11px; font-weight: 500;
+    cursor: pointer;
+  }
+  .file-indicator.warn { background: #FFF3E0; color: #8D4A00; }
+  .file-indicator.err { background: #FFE5E3; color: var(--red); }
+  .file-indicator .fdot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+  .thermo-chip {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 6px 12px; border-radius: 20px;
+    background: var(--panel); border: 1px solid var(--border);
+    font-size: 12px; font-weight: 500; cursor: pointer; transition: all 0.15s;
+  }
+  .thermo-chip:hover { border-color: var(--border-strong); box-shadow: var(--shadow-sm); }
+  .thermo-chip .pulse { width: 8px; height: 8px; border-radius: 50%; }
+  .icon-btn { width: 32px; height: 32px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; color: var(--text-2); transition: all 0.15s; }
+  .icon-btn:hover { background: var(--accent-soft); color: var(--text); }
+
+  main { max-width: 1280px; margin: 0 auto; padding: 32px 24px 80px; }
+
+  h1 { font-size: 28px; font-weight: 600; letter-spacing: -0.02em; margin-bottom: 4px; }
+  h2 { font-size: 18px; font-weight: 600; letter-spacing: -0.01em; margin-bottom: 16px; }
+  h3 { font-size: 14px; font-weight: 600; color: var(--text-2); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 12px; }
+  .muted { color: var(--text-2); }
+  .muted-2 { color: var(--text-3); }
+
+  .zone { margin-bottom: 28px; }
+  .zone-header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .zone-header h3 { margin: 0; }
+  .zone-count { padding: 1px 7px; border-radius: 10px; background: var(--accent-soft); color: var(--text-2); font-size: 11px; font-weight: 600; }
+  .zone-urgent .zone-count { background: #FFE5E3; color: var(--red); }
+
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: var(--r); overflow: hidden; }
+
+  .row {
+    display: grid;
+    grid-template-columns: 160px 1fr 180px 100px 110px 100px 28px;
+    align-items: center; gap: 12px; padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer; transition: background 0.1s;
+  }
+  .row:hover { background: var(--panel-2); }
+  .row:last-child { border-bottom: none; }
+  .row .state-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--text-2); }
+  .row .state-pill .dot { width: 8px; height: 8px; border-radius: 50%; }
+  .row .job-name { font-weight: 500; color: var(--text); }
+  .row .job-sub { font-size: 12px; color: var(--text-2); margin-top: 2px; }
+  .row .client { color: var(--text-2); font-size: 13px; }
+  .row .date { font-size: 13px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+  .row .value { font-size: 13px; font-weight: 500; text-align: right; font-variant-numeric: tabular-nums; }
+  .row .pay-pill { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 500; background: var(--accent-soft); color: var(--text-2); }
+  .row .chevron { color: var(--text-3); font-size: 12px; }
+  .row .job-alerts { display: inline-flex; gap: 4px; margin-left: 8px; }
+  .alert-tag { font-size: 10px; padding: 1px 6px; border-radius: 4px; background: #FFE5E3; color: var(--red); font-weight: 500; }
+  .alert-tag.warn { background: #FFF3E0; color: var(--orange); }
+  .alert-tag.gray { background: var(--accent-soft); color: var(--text-2); }
+
+  .empty { padding: 40px 20px; text-align: center; color: var(--text-3); font-size: 13px; }
+
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 8px; background: var(--text); color: white; font-size: 13px; font-weight: 500; transition: all 0.15s; }
+  .btn:hover { transform: translateY(-1px); box-shadow: var(--shadow); }
+  .btn.ghost { background: var(--panel); color: var(--text); border: 1px solid var(--border); }
+  .btn.ghost:hover { border-color: var(--border-strong); }
+  .btn.danger { background: var(--red); }
+  .btn.small { padding: 4px 10px; font-size: 12px; }
+
+  .fab { position: fixed; bottom: 24px; right: 24px; z-index: 40; width: 52px; height: 52px; border-radius: 50%; background: var(--text); color: white; display: inline-flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 300; box-shadow: var(--shadow-lg); transition: all 0.2s; }
+  .fab:hover { transform: translateY(-2px) scale(1.05); }
+
+  .toolbar { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; }
+  .segmented { display: inline-flex; padding: 2px; border-radius: 8px; background: var(--accent-soft); }
+  .segmented button { padding: 6px 14px; border-radius: 6px; font-size: 13px; color: var(--text-2); font-weight: 500; transition: all 0.15s; }
+  .segmented button.active { background: white; color: var(--text); box-shadow: var(--shadow-sm); }
+  .select-filter, .search-input { padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--panel); font-size: 13px; transition: border 0.15s; }
+  .select-filter:focus, .search-input:focus { outline: none; border-color: var(--text); }
+
+  .kanban { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+  .kanban-col { background: var(--panel-2); border-radius: var(--r); min-height: 200px; padding: 12px; }
+  .kanban-col.drag-over { background: #E8F0FE; }
+  .kanban-col-header { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font-size: 12px; font-weight: 600; color: var(--text-2); text-transform: uppercase; letter-spacing: 0.04em; }
+  .kanban-col-header .dot { width: 8px; height: 8px; border-radius: 50%; }
+  .kanban-col-header .count { margin-left: auto; font-size: 11px; font-weight: 600; padding: 1px 6px; border-radius: 8px; background: white; color: var(--text-2); text-transform: none; letter-spacing: 0; }
+  .kanban-card { background: white; border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 8px; cursor: pointer; transition: all 0.15s; user-select: none; }
+  .kanban-card:hover { box-shadow: var(--shadow-sm); transform: translateY(-1px); }
+  .kanban-card.dragging { opacity: 0.4; }
+  .kanban-card .kc-name { font-weight: 500; margin-bottom: 4px; font-size: 13px; }
+  .kanban-card .kc-client { font-size: 12px; color: var(--text-2); margin-bottom: 8px; }
+  .kanban-card .kc-meta { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--text-2); }
+  .kanban-card .kc-flag { padding: 1px 6px; border-radius: 4px; font-size: 10px; font-weight: 500; }
+  .kc-flag.me { background: #FFF3E0; color: var(--orange); }
+  .kc-flag.client { background: #E3F2FD; color: var(--blue); }
+
+  .drawer-bg { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,0.3); opacity: 0; pointer-events: none; transition: opacity 0.2s; }
+  .drawer-bg.open { opacity: 1; pointer-events: auto; }
+  .drawer { position: fixed; top: 0; right: 0; bottom: 0; z-index: 61; width: 540px; max-width: 100%; background: var(--panel); box-shadow: var(--shadow-lg); transform: translateX(100%); transition: transform 0.25s cubic-bezier(.22,.61,.36,1); display: flex; flex-direction: column; }
+  .drawer.open { transform: translateX(0); }
+  .drawer-header { padding: 20px 24px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .drawer-header h2 { margin: 0; font-size: 17px; }
+  .drawer-tabs { display: flex; padding: 0 24px; border-bottom: 1px solid var(--border); }
+  .drawer-tabs button { padding: 12px 16px; color: var(--text-2); font-weight: 500; font-size: 13px; border-bottom: 2px solid transparent; transition: all 0.15s; }
+  .drawer-tabs button.active { color: var(--text); border-bottom-color: var(--text); }
+  .drawer-body { flex: 1; overflow-y: auto; padding: 24px; }
+  .field { margin-bottom: 18px; }
+  .field label { display: block; font-size: 11px; font-weight: 600; color: var(--text-2); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 6px; }
+  .field input, .field select, .field textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); font-size: 14px; transition: border 0.15s; }
+  .field input:focus, .field select:focus, .field textarea:focus { outline: none; border-color: var(--text); }
+  .field textarea { min-height: 70px; resize: vertical; }
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .next-step-box { background: #FFF8E1; border: 1px solid #FFE082; padding: 14px 16px; border-radius: 10px; margin-bottom: 20px; }
+  .next-step-box label { color: #8D6E00; margin-bottom: 4px; }
+  .next-step-box .text { font-size: 15px; font-weight: 500; }
+  .drawer-section-title { font-size: 11px; font-weight: 600; text-transform: uppercase; color: var(--text-2); letter-spacing: 0.04em; margin: 24px 0 12px; }
+  .state-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
+  .state-btn { padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border); background: white; font-size: 12px; font-weight: 500; color: var(--text-2); transition: all 0.15s; display: inline-flex; align-items: center; gap: 6px; }
+  .state-btn .dot { width: 6px; height: 6px; border-radius: 50%; }
+  .state-btn:hover { border-color: var(--border-strong); color: var(--text); }
+  .state-btn.current { background: var(--text); color: white; border-color: var(--text); }
+  .timeline-entry { display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .timeline-entry:last-child { border-bottom: none; }
+  .timeline-entry .dot-col { padding-top: 5px; }
+  .timeline-entry .dot-col .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-3); }
+  .timeline-entry .text { flex: 1; }
+  .timeline-entry .title { font-size: 13px; }
+  .timeline-entry .date { font-size: 11px; color: var(--text-3); margin-top: 2px; }
+
+  .modal-bg { position: fixed; inset: 0; z-index: 70; background: rgba(0,0,0,0.35); display: none; align-items: center; justify-content: center; padding: 24px; }
+  .modal-bg.open { display: flex; }
+  .modal { background: white; border-radius: var(--r-lg); width: 100%; max-width: 560px; max-height: 90vh; overflow-y: auto; box-shadow: var(--shadow-lg); animation: modalIn 0.2s ease-out; }
+  @keyframes modalIn { from { opacity: 0; transform: translateY(10px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+  .modal-header { padding: 20px 24px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .modal-header h2 { margin: 0; font-size: 17px; }
+  .modal-body { padding: 24px; }
+  .modal-footer { padding: 16px 24px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; }
+
+  .thermo-panel { background: var(--panel); border: 1px solid var(--border); border-radius: var(--r); padding: 20px; margin-bottom: 28px; }
+  .thermo-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+  .thermo-big { font-size: 20px; font-weight: 600; }
+  .thermo-msg { color: var(--text-2); font-size: 13px; margin-bottom: 16px; }
+  .thermo-bars { display: flex; flex-direction: column; gap: 10px; }
+  .thermo-bar { display: grid; grid-template-columns: 180px 1fr 60px; gap: 12px; align-items: center; }
+  .thermo-bar .lbl { font-size: 12px; color: var(--text-2); }
+  .thermo-bar .track { height: 6px; background: var(--accent-soft); border-radius: 3px; overflow: hidden; }
+  .thermo-bar .fill { height: 100%; background: var(--text); border-radius: 3px; transition: width 0.3s; }
+  .thermo-bar .pct { font-size: 12px; color: var(--text-2); text-align: right; font-variant-numeric: tabular-nums; }
+
+  .dash-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+  .stat { background: var(--panel); border: 1px solid var(--border); border-radius: var(--r); padding: 20px; }
+  .stat .label { font-size: 12px; color: var(--text-2); font-weight: 500; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .stat .value { font-size: 28px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  .stat .delta { font-size: 12px; margin-top: 4px; }
+  .stat .delta.pos { color: var(--green); }
+  .stat .delta.neg { color: var(--red); }
+
+  .chart-card { background: var(--panel); border: 1px solid var(--border); border-radius: var(--r); padding: 20px; margin-bottom: 16px; }
+  .chart-card h3 { margin-bottom: 16px; }
+  .bar-row { display: grid; grid-template-columns: 140px 1fr 80px; gap: 10px; align-items: center; margin-bottom: 8px; }
+  .bar-row .bar-lbl { font-size: 12px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar-row .bar-track { height: 22px; background: var(--accent-soft); border-radius: 4px; overflow: hidden; }
+  .bar-row .bar-fill { height: 100%; background: var(--text); }
+  .bar-row .bar-val { font-size: 12px; text-align: right; font-variant-numeric: tabular-nums; }
+
+  .analysis-card { background: #FAFAFA; border: 1px solid var(--border); border-radius: var(--r); padding: 20px; margin-bottom: 16px; }
+  .analysis-card h3 { margin-bottom: 14px; }
+  .analysis-card ul { list-style: none; padding: 0; }
+  .analysis-card li { padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13px; line-height: 1.5; }
+  .analysis-card li:last-child { border-bottom: none; }
+  .analysis-card li::before { content: "→ "; color: var(--text-3); }
+
+  .settings-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .settings-row:last-child { border-bottom: none; }
+  .settings-row .label { font-size: 14px; }
+  .settings-row .desc { font-size: 12px; color: var(--text-2); margin-top: 2px; }
+  .settings-row input { width: 80px; text-align: center; }
+
+  .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--text); color: white; padding: 10px 16px; border-radius: 10px; font-size: 13px; font-weight: 500; box-shadow: var(--shadow-lg); opacity: 0; pointer-events: none; z-index: 80; transition: all 0.25s; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .checklist { list-style: none; padding: 0; }
+  .checklist li { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); cursor: pointer; }
+  .checklist li:last-child { border-bottom: none; }
+  .check-box { width: 20px; height: 20px; border-radius: 5px; border: 1.5px solid var(--border-strong); display: inline-flex; align-items: center; justify-content: center; transition: all 0.15s; flex-shrink: 0; }
+  .checklist li.done .check-box { background: var(--green); border-color: var(--green); color: white; }
+  .checklist li.done .txt { text-decoration: line-through; color: var(--text-3); }
+
+  .arch-link { display: block; text-align: center; margin-top: 16px; padding: 12px; color: var(--text-2); font-size: 13px; cursor: pointer; transition: color 0.15s; }
+  .arch-link:hover { color: var(--text); }
+
+  /* Welcome screen */
+  .welcome-bg { position: fixed; inset: 0; z-index: 90; background: linear-gradient(180deg, #F5F5F7 0%, #EAEAED 100%); display: flex; align-items: center; justify-content: center; padding: 32px; }
+  .welcome {
+    max-width: 560px; width: 100%;
+    background: white; border-radius: 20px;
+    padding: 48px 40px; text-align: center;
+    box-shadow: 0 30px 80px rgba(0,0,0,0.15);
+  }
+  .welcome .logo { width: 56px; height: 56px; border-radius: 14px; background: var(--text); color: white; display: inline-flex; align-items: center; justify-content: center; font-size: 26px; margin-bottom: 20px; }
+  .welcome h1 { font-size: 26px; margin-bottom: 8px; }
+  .welcome p { color: var(--text-2); margin-bottom: 28px; line-height: 1.55; }
+  .welcome .steps { text-align: left; background: var(--panel-2); border-radius: 12px; padding: 20px; margin-bottom: 24px; }
+  .welcome .step { display: flex; align-items: start; gap: 14px; padding: 10px 0; }
+  .welcome .step-num { width: 24px; height: 24px; border-radius: 50%; background: var(--text); color: white; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; flex-shrink: 0; }
+  .welcome .step-t { font-size: 13px; line-height: 1.5; }
+  .welcome .step-t strong { display: block; margin-bottom: 2px; }
+  .welcome .big-btn { display: inline-flex; align-items: center; gap: 8px; padding: 14px 28px; background: var(--text); color: white; border-radius: 12px; font-size: 15px; font-weight: 500; transition: all 0.15s; }
+  .welcome .big-btn:hover { transform: translateY(-1px); box-shadow: var(--shadow-lg); }
+  .welcome .skip { display: block; margin-top: 14px; color: var(--text-3); font-size: 12px; cursor: pointer; }
+  .welcome .skip:hover { color: var(--text-2); }
+
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 5px; border: 2px solid transparent; background-clip: content-box; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text-3); background-clip: content-box; border: 2px solid transparent; }
+
+  @media (max-width: 900px) {
+    .kanban { grid-template-columns: 1fr; }
+    .dash-grid { grid-template-columns: 1fr; }
+    .row { grid-template-columns: 100px 1fr 80px 80px; gap: 8px; padding: 12px; font-size: 12px; }
+    .row .client, .row .pay-pill { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="brand"><span class="dot"></span>Operação</div>
+    <nav class="tabs">
+      <button data-view="hoje" class="active">Hoje</button>
+      <button data-view="jobs">Jobs</button>
+      <button data-view="dashboard">Dashboard</button>
+      <button data-view="financeiro">Financeiro</button>
+    </nav>
+    <div class="header-right">
+      <button id="file-indicator" class="file-indicator" title="Arquivo de dados">
+        <span class="fdot"></span><span id="file-indicator-text">arquivo</span>
+      </button>
+      <button id="thermo-chip" class="thermo-chip">
+        <span class="pulse" id="thermo-pulse"></span>
+        <span id="thermo-label">Semana</span>
+      </button>
+      <button class="icon-btn" id="open-settings" title="Ajustes">⚙</button>
+    </div>
+  </div>
+</header>
+
+<main id="view"></main>
+
+<button class="fab" id="fab-new" title="Novo job">+</button>
+
+<div class="drawer-bg" id="drawer-bg"></div>
+<aside class="drawer" id="drawer">
+  <div class="drawer-header">
+    <h2 id="drawer-title">Job</h2>
+    <button class="icon-btn" id="drawer-close">✕</button>
+  </div>
+  <div class="drawer-tabs">
+    <button class="active" data-tab="visao">Visão</button>
+    <button data-tab="detalhes">Detalhes</button>
+    <button data-tab="historico">Histórico</button>
+  </div>
+  <div class="drawer-body" id="drawer-body"></div>
+</aside>
+
+<div class="modal-bg" id="modal-bg"></div>
+<div class="toast" id="toast"></div>
+
+<div class="welcome-bg" id="welcome-bg" style="display:none;">
+  <div class="welcome">
+    <div class="logo">◆</div>
+    <h1>Bem-vindo ao Operação</h1>
+    <p>Seu segundo cérebro operacional. Para começar, vou pedir para você escolher onde salvar seus dados — assim tudo fica num arquivo no seu Mac, sempre sob seu controle.</p>
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">1</div>
+        <div class="step-t"><strong>Escolher arquivo</strong>Sugiro salvar como <code>operacao-dados.json</code> dentro de PLANILHA JOBS.</div>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <div class="step-t"><strong>Autorizar gravação</strong>O Mac vai pedir permissão. Clique em "Permitir".</div>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <div class="step-t"><strong>Usar normalmente</strong>Cada mudança salva automaticamente nesse arquivo.</div>
+      </div>
+    </div>
+    <button class="big-btn" id="welcome-link">Escolher arquivo de dados</button>
+    <span class="skip" id="welcome-skip">Continuar sem arquivo (dados no navegador)</span>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   ESTADO + PERSISTÊNCIA
+   ========================================================= */
+const STORAGE_KEY = 'operacao_v1';
+const SETTINGS_KEY = 'operacao_settings_v1';
+const LAST_BACKUP_KEY = 'operacao_last_backup';
+const WELCOME_SEEN_KEY = 'operacao_welcome_seen';
+
+const DEFAULT_SETTINGS = {
+  capacityActive: 8, capacityReview: 3, capacityWeekly: 4,
+  serviceTypes: ['direção de arte', 'edição de vídeo', 'captação', 'fotografia', 'design', 'branding', 'motion', 'outros']
+};
+
+const STATES = [
+  { key: 'novo', label: 'Novo', color: '#8E8E93' },
+  { key: 'producao', label: 'Em produção', color: '#007AFF' },
+  { key: 'revisao', label: 'Em revisão', color: '#FF9500' },
+  { key: 'fechamento', label: 'Em fechamento', color: '#AF52DE' },
+  { key: 'entregue', label: 'Entregue', color: '#34C759' }
+];
+
+const PAY_STATUS = [
+  { key: 'pendente', label: 'Pendente' },
+  { key: 'parcial', label: 'Parcial' },
+  { key: 'pago', label: 'Pago' }
+];
+
+const NF_STATUS = [
+  { key: 'na', label: 'Não se aplica' },
+  { key: 'pendente', label: 'Pendente' },
+  { key: 'emitida', label: 'Emitida' }
+];
+
+const CHECKLIST_TEMPLATE = [
+  { key: 'final', label: 'Versões finais entregues' },
+  { key: 'clean', label: 'Versão clean entregue (se aplicável)' },
+  { key: 'brutos', label: 'Brutos/materiais de captação entregues' },
+  { key: 'backup', label: 'Projeto salvo e organizado (backup + pasta do cliente)' },
+  { key: 'pendencias', label: 'Pendências de entrega conferidas' },
+  { key: 'financeiro', label: 'Cobrança e NF acionadas' }
+];
+
+let state = loadState();
+let settings = loadSettings();
+let ui = {
+  view: 'hoje', jobsViewMode: 'lista', showArchived: false,
+  filters: { origem: '', state: '', client: '' },
+  drawerJobId: null, drawerTab: 'visao',
+  collapsed: { proximos: false, semMov: false },
+};
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return { jobs: [] };
+    return JSON.parse(raw);
+  } catch (e) { return { jobs: [] }; }
+}
+function saveStateLocalOnly() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+  catch (e) { toast('Erro ao salvar.'); }
+}
+function saveState() {
+  saveStateLocalOnly();
+  if (fileHandle) writeToFile();
+}
+function loadSettings() {
+  try {
+    const raw = localStorage.getItem(SETTINGS_KEY);
+    if (!raw) return {...DEFAULT_SETTINGS};
+    return {...DEFAULT_SETTINGS, ...JSON.parse(raw)};
+  } catch { return {...DEFAULT_SETTINGS}; }
+}
+function saveSettings() { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); }
+
+/* =========================================================
+   PERSISTÊNCIA EM ARQUIVO LOCAL (FS ACCESS API + IDB)
+   ========================================================= */
+let fileHandle = null;
+const IDB_NAME = 'operacao-db';
+const IDB_STORE = 'handles';
+
+function idb() {
+  return new Promise((resolve, reject) => {
+    const r = indexedDB.open(IDB_NAME, 1);
+    r.onupgradeneeded = () => r.result.createObjectStore(IDB_STORE);
+    r.onsuccess = () => resolve(r.result);
+    r.onerror = () => reject(r.error);
+  });
+}
+async function idbSet(k, v) {
+  const db = await idb();
+  return new Promise((res, rej) => {
+    const tx = db.transaction(IDB_STORE, 'readwrite');
+    tx.objectStore(IDB_STORE).put(v, k);
+    tx.oncomplete = () => res();
+    tx.onerror = () => rej(tx.error);
+  });
+}
+async function idbGet(k) {
+  const db = await idb();
+  return new Promise((res, rej) => {
+    const tx = db.transaction(IDB_STORE, 'readonly');
+    const req = tx.objectStore(IDB_STORE).get(k);
+    req.onsuccess = () => res(req.result);
+    req.onerror = () => rej(req.error);
+  });
+}
+async function idbDel(k) {
+  const db = await idb();
+  return new Promise((res, rej) => {
+    const tx = db.transaction(IDB_STORE, 'readwrite');
+    tx.objectStore(IDB_STORE).delete(k);
+    tx.oncomplete = () => res();
+    tx.onerror = () => rej(tx.error);
+  });
+}
+
+async function verifyPermission(handle, readWrite = true) {
+  if (!handle.queryPermission) return true;
+  const opts = { mode: readWrite ? 'readwrite' : 'read' };
+  if ((await handle.queryPermission(opts)) === 'granted') return true;
+  if ((await handle.requestPermission(opts)) === 'granted') return true;
+  return false;
+}
+
+async function restoreFileHandle() {
+  if (!('showSaveFilePicker' in window)) return false;
+  try {
+    const handle = await idbGet('fileHandle');
+    if (!handle) return false;
+    fileHandle = handle;
+    const perm = handle.queryPermission ? await handle.queryPermission({ mode: 'readwrite' }) : 'granted';
+    if (perm === 'granted') {
+      await loadFromFile();
+      updateFileIndicator('ok');
+      return true;
+    } else {
+      // precisa re-autorizar manualmente
+      updateFileIndicator('warn');
+      return false;
+    }
+  } catch (e) { return false; }
+}
+
+async function linkFile() {
+  try {
+    const handle = await window.showSaveFilePicker({
+      suggestedName: 'operacao-dados.json',
+      types: [{ description: 'Dados Operação (JSON)', accept: { 'application/json': ['.json'] } }]
+    });
+    fileHandle = handle;
+    await idbSet('fileHandle', handle);
+
+    // Se o arquivo já existe e tem dados, pergunta: carregar ou sobrescrever
+    try {
+      const file = await handle.getFile();
+      const text = await file.text();
+      if (text.trim()) {
+        const existing = JSON.parse(text);
+        if (existing.jobs && existing.jobs.length > 0) {
+          const agora = state.jobs.length;
+          if (agora === 0 || confirm(`Este arquivo já tem ${existing.jobs.length} jobs. Carregar esses dados? (Se cancelar, o arquivo será sobrescrito com os dados atuais.)`)) {
+            state.jobs = existing.jobs;
+            if (existing.settings) settings = {...DEFAULT_SETTINGS, ...existing.settings};
+            saveSettings();
+            saveStateLocalOnly();
+          }
+        }
+      }
+    } catch (e) { /* arquivo vazio, ok */ }
+
+    await writeToFile();
+    updateFileIndicator('ok');
+    toast('Arquivo vinculado. Dados sincronizando.');
+    closeModal();
+    hideWelcome();
+    render();
+  } catch (e) { /* cancelled */ }
+}
+
+async function unlinkFile() {
+  fileHandle = null;
+  await idbDel('fileHandle');
+  updateFileIndicator('none');
+  toast('Desvinculado. Dados ficam só no navegador.');
+}
+
+async function reauthorizeFile() {
+  if (!fileHandle) return;
+  const ok = await verifyPermission(fileHandle, true);
+  if (ok) { updateFileIndicator('ok'); await loadFromFile(); render(); toast('Arquivo reativado'); }
+  else { toast('Autorização negada'); }
+}
+
+async function writeToFile() {
+  if (!fileHandle) return;
+  try {
+    const writable = await fileHandle.createWritable();
+    await writable.write(JSON.stringify({
+      exportedAt: new Date().toISOString(),
+      jobs: state.jobs, settings
+    }, null, 2));
+    await writable.close();
+    localStorage.setItem(LAST_BACKUP_KEY, String(Date.now()));
+    updateFileIndicator('ok');
+  } catch (e) {
+    console.warn('auto-save falhou', e);
+    updateFileIndicator('warn');
+  }
+}
+
+async function loadFromFile() {
+  if (!fileHandle) return;
+  try {
+    const file = await fileHandle.getFile();
+    const text = await file.text();
+    if (!text.trim()) return;
+    const data = JSON.parse(text);
+    if (data.jobs) state.jobs = data.jobs;
+    if (data.settings) settings = {...DEFAULT_SETTINGS, ...data.settings};
+    saveStateLocalOnly();
+    saveSettings();
+  } catch (e) { console.warn('load file falhou', e); }
+}
+
+function updateFileIndicator(status) {
+  const el = document.getElementById('file-indicator');
+  const txt = document.getElementById('file-indicator-text');
+  if (!el) return;
+  el.classList.remove('warn', 'err');
+  if (status === 'ok' && fileHandle) {
+    el.style.display = 'inline-flex';
+    txt.textContent = fileHandle.name;
+  } else if (status === 'warn' && fileHandle) {
+    el.style.display = 'inline-flex';
+    el.classList.add('warn');
+    txt.textContent = 'reativar arquivo';
+  } else {
+    el.style.display = 'none';
+  }
+}
+
+/* =========================================================
+   UTILIDADES
+   ========================================================= */
+function uid() { return 'j_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+function parseDate(s) { return s ? new Date(s + 'T12:00:00') : null; }
+function daysBetween(a, b) { if (!a || !b) return null; return Math.round((b - a) / (1000*60*60*24)); }
+function daysUntil(dateStr) { if (!dateStr) return null; const d = parseDate(dateStr); const t = new Date(); t.setHours(12,0,0,0); return daysBetween(t, d); }
+function daysSince(dateStr) { if (!dateStr) return null; const d = new Date(dateStr); const t = new Date(); t.setHours(12,0,0,0); return Math.round((t - d) / (1000*60*60*24)); }
+function fmtDate(s) { if (!s) return '—'; const d = parseDate(s); return d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' }); }
+function fmtMoney(n) { if (n == null || isNaN(n)) return 'R$ 0'; return 'R$ ' + Number(n).toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: 0 }); }
+function getState(key) { return STATES.find(s => s.key === key) || STATES[0]; }
+function uniqueClients() { const s = new Set(); state.jobs.forEach(j => { if (j.client) s.add(j.client); }); return [...s].sort(); }
+function escapeHtml(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function escapeAttr(s) { return escapeHtml(s); }
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(window._toastT);
+  window._toastT = setTimeout(() => el.classList.remove('show'), 2500);
+}
+
+/* =========================================================
+   JOB HELPERS
+   ========================================================= */
+function computeAlerts(job) {
+  const alerts = [];
+  if (job.archived) return alerts;
+  const prazoDays = daysUntil(job.deadline);
+  if (prazoDays != null) {
+    if (prazoDays < 0 && job.state !== 'entregue') alerts.push({ type: 'atrasado', label: 'atrasado', level: 'red' });
+    else if (prazoDays <= 2 && job.state !== 'entregue') alerts.push({ type: 'prazo', label: 'prazo próx.', level: 'orange' });
+  }
+  if (job.followUpDate) {
+    const fu = daysUntil(job.followUpDate);
+    if (fu != null && fu < 0) alerts.push({ type: 'followup', label: 'follow-up', level: 'red' });
+  }
+  if (job.payDueDate && job.payStatus !== 'pago') {
+    const pay = daysUntil(job.payDueDate);
+    if (pay != null && pay < 0) alerts.push({ type: 'pagamento', label: 'pag. vencido', level: 'red' });
+  }
+  if (job.state === 'entregue' && (job.nfStatus || 'pendente') === 'pendente') {
+    const lastUpd = daysSince(job.lastStateChange || job.createdAt);
+    if (lastUpd != null && lastUpd >= 7) alerts.push({ type: 'nf', label: 'NF pend.', level: 'orange' });
+  }
+  const lastMove = daysSince(job.lastStateChange || job.createdAt);
+  if (lastMove != null && lastMove >= 7 && !['entregue','fechamento'].includes(job.state)) {
+    alerts.push({ type: 'parado', label: 'sem movimento', level: 'gray' });
+  }
+  return alerts;
+}
+function payBadge(job) {
+  if (!job.payStatus) return { label: 'Pendente', overdue: false };
+  const p = PAY_STATUS.find(x => x.key === job.payStatus);
+  const overdue = job.payStatus !== 'pago' && job.payDueDate && daysUntil(job.payDueDate) < 0;
+  return { label: p ? p.label : job.payStatus, overdue };
+}
+function calcThermometer() {
+  const active = state.jobs.filter(j => !j.archived && j.state !== 'entregue');
+  const weekEnd = new Date(); weekEnd.setDate(weekEnd.getDate() + 7); weekEnd.setHours(12,0,0,0);
+  const today = new Date(); today.setHours(12,0,0,0);
+  const prazosSemana = active.filter(j => { if (!j.deadline) return false; const d = parseDate(j.deadline); return d >= today && d <= weekEnd; }).length;
+  const revisaoComigo = active.filter(j => j.state === 'revisao' && j.ballWith === 'me').length;
+  const totalAtivos = active.length;
+  const agings = active.map(j => daysSince(j.lastStateChange || j.createdAt) || 0);
+  const avgAging = agings.length ? agings.reduce((a,b)=>a+b,0)/agings.length : 0;
+  const atrasados = active.filter(j => computeAlerts(j).some(x => x.level === 'red')).length;
+  const s1 = Math.min(1, prazosSemana / Math.max(1, settings.capacityWeekly));
+  const s2 = Math.min(1, revisaoComigo / Math.max(1, settings.capacityReview));
+  const s3 = Math.min(1, totalAtivos / Math.max(1, settings.capacityActive));
+  const s4 = Math.min(1, avgAging / 10);
+  const s5 = Math.min(1, atrasados / Math.max(1, totalAtivos || 1));
+  const idx = 0.30*s1 + 0.20*s2 + 0.20*s3 + 0.15*s4 + 0.15*s5;
+  let zone, color, message;
+  if (idx < 0.20) { zone = 'Leve'; color = 'var(--green)'; message = 'Semana tranquila. Bom momento para prospecção ou projetos pessoais.'; }
+  else if (idx < 0.45) { zone = 'Equilibrada'; color = 'var(--green)'; message = 'Semana saudável. Pode aceitar um job novo de escopo médio.'; }
+  else if (idx < 0.65) { zone = 'Atenção'; color = 'var(--yellow)'; message = 'Há risco de gargalo. Evite aceitar entregas com prazo nesta semana.'; }
+  else if (idx < 0.85) { zone = 'Cheia'; color = 'var(--orange)'; message = 'Capacidade quase no limite. Novos jobs só para a próxima semana.'; }
+  else { zone = 'Atolada'; color = 'var(--red)'; message = 'Risco alto de não entregar no prazo. Não aceite nada novo.'; }
+  return { idx, zone, color, message, signals: [
+    { key: 'prazos', label: 'Carga de prazos', value: s1, raw: `${prazosSemana} / ${settings.capacityWeekly}` },
+    { key: 'revisao', label: 'Revisão comigo', value: s2, raw: `${revisaoComigo} / ${settings.capacityReview}` },
+    { key: 'ativos', label: 'Jobs ativos', value: s3, raw: `${totalAtivos} / ${settings.capacityActive}` },
+    { key: 'aging', label: 'Aging (dias médios)', value: s4, raw: `${avgAging.toFixed(1)}d` },
+    { key: 'atrasos', label: 'Atrasos', value: s5, raw: `${atrasados}` },
+  ]};
+}
+
+/* =========================================================
+   RENDER
+   ========================================================= */
+function render() {
+  document.querySelectorAll('nav.tabs button').forEach(b => { b.classList.toggle('active', b.dataset.view === ui.view); });
+  const th = calcThermometer();
+  document.getElementById('thermo-label').textContent = `Semana: ${th.zone.toLowerCase()}`;
+  document.getElementById('thermo-pulse').style.background = th.color;
+  const view = document.getElementById('view');
+  if (ui.view === 'hoje') view.innerHTML = renderHoje();
+  else if (ui.view === 'jobs') view.innerHTML = renderJobs();
+  else if (ui.view === 'dashboard') view.innerHTML = renderDashboard();
+  else if (ui.view === 'financeiro') view.innerHTML = renderFinanceiro();
+  attachHandlers();
+}
+
+function renderHoje() {
+  const today = new Date();
+  const dateStr = today.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+  const th = calcThermometer();
+  const activeJobs = state.jobs.filter(j => !j.archived);
+  const urgent = [], hoje = [], proximos = [], semMov = [];
+  activeJobs.forEach(j => {
+    const alerts = computeAlerts(j);
+    const hasRed = alerts.some(a => a.level === 'red');
+    const parado = alerts.some(a => a.type === 'parado');
+    if (hasRed) { urgent.push(j); return; }
+    const prazo = daysUntil(j.deadline);
+    if (prazo != null && prazo === 0) { hoje.push(j); return; }
+    if (j.followUpDate && daysUntil(j.followUpDate) === 0) { hoje.push(j); return; }
+    if (prazo != null && prazo > 0 && prazo <= 5) { proximos.push(j); return; }
+    if (parado) { semMov.push(j); return; }
+  });
+
+  let html = `
+    <h1 style="text-transform: capitalize;">${dateStr}</h1>
+    <p class="muted" style="margin-bottom: 24px;">${activeJobs.length} jobs ativos · ${state.jobs.filter(j => j.archived).length} arquivados</p>
+    <div class="thermo-panel" id="thermo-panel-inline">
+      <div class="thermo-head">
+        <span class="pulse" style="width:10px; height:10px; border-radius:50%; background:${th.color};"></span>
+        <span class="thermo-big">Semana <strong>${th.zone}</strong></span>
+      </div>
+      <p class="thermo-msg">${th.message}</p>
+      <div class="thermo-bars">
+        ${th.signals.map(s => `
+          <div class="thermo-bar">
+            <div class="lbl">${s.label}</div>
+            <div class="track"><div class="fill" style="width:${Math.max(4, s.value*100)}%; background:${s.value > 0.7 ? 'var(--red)' : s.value > 0.45 ? 'var(--orange)' : 'var(--text)'};"></div></div>
+            <div class="pct">${s.raw}</div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `;
+  if (urgent.length) html += `<div class="zone zone-urgent"><div class="zone-header"><h3 style="color: var(--red);">⚠ Urgente</h3><span class="zone-count">${urgent.length}</span></div><div class="panel">${urgent.map(renderRow).join('')}</div></div>`;
+  html += `<div class="zone"><div class="zone-header"><h3>▸ Hoje</h3><span class="zone-count">${hoje.length}</span></div>${hoje.length ? `<div class="panel">${hoje.map(renderRow).join('')}</div>` : `<div class="panel"><div class="empty">Nada marcado para hoje.</div></div>`}</div>`;
+  if (proximos.length) html += `<div class="zone"><div class="zone-header" style="cursor:pointer;" data-toggle="proximos"><h3>⧗ Próximos 5 dias</h3><span class="zone-count">${proximos.length}</span><span class="muted-2" style="margin-left:6px; font-size:11px;">${ui.collapsed.proximos ? '▸' : '▾'}</span></div>${!ui.collapsed.proximos ? `<div class="panel">${proximos.map(renderRow).join('')}</div>` : ''}</div>`;
+  if (semMov.length) html += `<div class="zone"><div class="zone-header" style="cursor:pointer;" data-toggle="semMov"><h3>💤 Sem movimento há +7d</h3><span class="zone-count">${semMov.length}</span><span class="muted-2" style="margin-left:6px; font-size:11px;">${ui.collapsed.semMov ? '▸' : '▾'}</span></div>${!ui.collapsed.semMov ? `<div class="panel">${semMov.map(renderRow).join('')}</div>` : ''}</div>`;
+  if (activeJobs.length === 0) html += `<div style="max-width: 480px; margin: 40px auto; background: var(--panel); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 32px; text-align: center;"><h2>Começa aqui</h2><p class="muted" style="margin-bottom: 24px;">Cadastre o primeiro job e o sistema começa a cuidar dos prazos, revisões e pagamentos por você.</p><button class="btn" id="first-job">+ Criar primeiro job</button></div>`;
+  return html;
+}
+
+function renderRow(j) {
+  const st = getState(j.state);
+  const alerts = computeAlerts(j);
+  const pay = payBadge(j);
+  const alertHtml = alerts.slice(0,2).map(a => `<span class="alert-tag ${a.level === 'orange' ? 'warn' : a.level === 'gray' ? 'gray' : ''}">${a.label}</span>`).join('');
+  return `
+    <div class="row" data-job="${j.id}">
+      <div><span class="state-pill"><span class="dot" style="background:${st.color};"></span>${st.label}</span></div>
+      <div><div class="job-name">${escapeHtml(j.name)}${alertHtml ? ` <span class="job-alerts">${alertHtml}</span>` : ''}</div><div class="job-sub">${escapeHtml(j.nextStep || 'Definir próximo passo')}</div></div>
+      <div class="client">${escapeHtml(j.client || '—')}</div>
+      <div class="date">${fmtDate(j.deadline)}</div>
+      <div class="value">${fmtMoney(j.value)}</div>
+      <div><span class="pay-pill" style="${pay.overdue ? 'background:#FFE5E3; color:var(--red);' : ''}">${pay.label}${pay.overdue ? ' ⚠' : ''}</span></div>
+      <div class="chevron">›</div>
+    </div>`;
+}
+
+function renderJobs() {
+  let list = state.jobs.filter(j => ui.showArchived ? j.archived : !j.archived);
+  if (ui.filters.origem) list = list.filter(j => j.origem === ui.filters.origem);
+  if (ui.filters.state) list = list.filter(j => j.state === ui.filters.state);
+  if (ui.filters.client) list = list.filter(j => j.client === ui.filters.client);
+  const toolbar = `
+    <div class="toolbar">
+      <div class="segmented">
+        <button class="${ui.jobsViewMode === 'lista' ? 'active' : ''}" data-mode="lista">Lista</button>
+        <button class="${ui.jobsViewMode === 'kanban' ? 'active' : ''}" data-mode="kanban">Kanban</button>
+      </div>
+      <select class="select-filter" id="flt-origem">
+        <option value="">Todas origens</option>
+        <option value="Roble Creative" ${ui.filters.origem === 'Roble Creative' ? 'selected' : ''}>Roble Creative</option>
+        <option value="Terceirizado" ${ui.filters.origem === 'Terceirizado' ? 'selected' : ''}>Terceirizado</option>
+      </select>
+      <select class="select-filter" id="flt-state">
+        <option value="">Todos estados</option>
+        ${STATES.map(s => `<option value="${s.key}" ${ui.filters.state === s.key ? 'selected' : ''}>${s.label}</option>`).join('')}
+      </select>
+      <select class="select-filter" id="flt-client">
+        <option value="">Todos clientes</option>
+        ${uniqueClients().map(c => `<option value="${escapeHtml(c)}" ${ui.filters.client === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
+      </select>
+      <div style="margin-left:auto; display:flex; gap:8px; align-items:center;">${ui.showArchived ? '<span class="muted" style="font-size:12px;">Mostrando arquivados</span>' : ''}</div>
+    </div>`;
+  let body = '';
+  if (ui.jobsViewMode === 'lista') body = list.length ? `<div class="panel">${list.map(renderRow).join('')}</div>` : `<div class="panel"><div class="empty">Nenhum job com esses filtros.</div></div>`;
+  else body = renderKanban(list);
+  const archLink = `<a class="arch-link" id="toggle-arch">${ui.showArchived ? '← Voltar aos jobs ativos' : `Ver arquivados (${state.jobs.filter(j => j.archived).length})`}</a>`;
+  return `<h1>Jobs</h1><p class="muted" style="margin-bottom: 20px;">${list.length} ${ui.showArchived ? 'arquivados' : 'ativos'}</p>${toolbar}${body}${archLink}`;
+}
+
+function renderKanban(list) {
+  return `<div class="kanban">${STATES.map(st => {
+    const jobs = list.filter(j => j.state === st.key);
+    return `<div class="kanban-col" data-state="${st.key}">
+      <div class="kanban-col-header"><span class="dot" style="background:${st.color};"></span>${st.label}<span class="count">${jobs.length}</span></div>
+      ${jobs.map(j => {
+        const ball = j.state === 'revisao' ? `<span class="kc-flag ${j.ballWith === 'me' ? 'me' : 'client'}">bola: ${j.ballWith === 'me' ? 'eu' : 'cliente'}</span>` : '';
+        const alerts = computeAlerts(j);
+        const alertDot = alerts.some(a => a.level === 'red') ? '<span style="color:var(--red);">●</span>' : '';
+        return `<div class="kanban-card" draggable="true" data-job="${j.id}"><div class="kc-name">${alertDot} ${escapeHtml(j.name)}</div><div class="kc-client">${escapeHtml(j.client || '—')}</div><div class="kc-meta"><span>📅 ${fmtDate(j.deadline)}</span>${ball}</div></div>`;
+      }).join('')}
+    </div>`;
+  }).join('')}</div>`;
+}
+
+function renderDashboard() {
+  const all = state.jobs;
+  const now = new Date();
+  const thisMonth = now.getMonth(), thisYear = now.getFullYear();
+  const jobsThisMonth = all.filter(j => { if (!j.createdAt) return false; const d = new Date(j.createdAt); return d.getMonth() === thisMonth && d.getFullYear() === thisYear; });
+  const paidThisMonth = all.reduce((sum, j) => { if (j.payStatus === 'pago' && j.paidAt) { const d = new Date(j.paidAt); if (d.getMonth() === thisMonth && d.getFullYear() === thisYear) return sum + (j.value || 0); } return sum; }, 0);
+  const pending = all.filter(j => !j.archived && j.payStatus !== 'pago').reduce((s,j) => s+(j.value||0), 0);
+  const delivered = all.filter(j => j.state === 'entregue').length;
+  const deliveredOnTime = all.filter(j => { if (j.state !== 'entregue' || !j.deadline || !j.deliveredAt) return false; return parseDate(j.deliveredAt) <= parseDate(j.deadline); }).length;
+  const onTimePct = delivered ? Math.round((deliveredOnTime/delivered)*100) : 0;
+  const byClient = {};
+  all.forEach(j => { if (j.payStatus === 'pago') byClient[j.client || '—'] = (byClient[j.client || '—'] || 0) + (j.value || 0); });
+  const clientEntries = Object.entries(byClient).sort((a,b) => b[1]-a[1]).slice(0,5);
+  const maxClientVal = clientEntries[0] ? clientEntries[0][1] : 1;
+  const origemVals = { 'Roble Creative': 0, 'Terceirizado': 0 };
+  all.forEach(j => { if (j.payStatus === 'pago' && j.origem) origemVals[j.origem] = (origemVals[j.origem] || 0) + (j.value || 0); });
+  const totalOrigem = origemVals['Roble Creative'] + origemVals['Terceirizado'];
+  const byType = {};
+  all.forEach(j => { if (j.payStatus === 'pago' && j.serviceType) byType[j.serviceType] = (byType[j.serviceType]||0) + (j.value||0); });
+  const typeEntries = Object.entries(byType).sort((a,b)=>b[1]-a[1]);
+  const maxTypeVal = typeEntries[0] ? typeEntries[0][1] : 1;
+  const analysis = [];
+  if (paidThisMonth > 0) analysis.push(`Faturamento do mês: <strong>${fmtMoney(paidThisMonth)}</strong>. ${jobsThisMonth.length} jobs criados.`);
+  if (pending > 0) analysis.push(`Contas a receber totalizam <strong>${fmtMoney(pending)}</strong>.`);
+  if (onTimePct) analysis.push(`Entregas no prazo: <strong>${onTimePct}%</strong> (${deliveredOnTime} de ${delivered}).`);
+  if (clientEntries.length > 0) { const topPct = Math.round((clientEntries[0][1] / (paidThisMonth || 1)) * 100); if (topPct > 50 && paidThisMonth > 0) analysis.push(`<strong>${clientEntries[0][0]}</strong> concentra ${topPct}% do faturamento — concentração alta, avaliar diversificação.`); }
+  const vencidos = all.filter(j => !j.archived && j.payStatus !== 'pago' && j.payDueDate && daysUntil(j.payDueDate) < 0);
+  if (vencidos.length) analysis.push(`<strong>${vencidos.length} pagamento(s) vencido(s)</strong> somando ${fmtMoney(vencidos.reduce((s,j)=>s+(j.value||0),0))}.`);
+  if (analysis.length === 0) analysis.push('Registre pagamentos e entregas para habilitar análise automática.');
+  return `
+    <h1>Dashboard</h1><p class="muted" style="margin-bottom: 24px;">Leitura estratégica da operação</p>
+    <div class="dash-grid">
+      <div class="stat"><div class="label">Faturamento do mês</div><div class="value">${fmtMoney(paidThisMonth)}</div></div>
+      <div class="stat"><div class="label">A receber</div><div class="value">${fmtMoney(pending)}</div></div>
+      <div class="stat"><div class="label">Entregas no prazo</div><div class="value">${onTimePct}%</div><div class="delta muted">${deliveredOnTime} de ${delivered}</div></div>
+    </div>
+    <div class="chart-card"><h3>Top clientes (pagos)</h3>${clientEntries.length ? clientEntries.map(([c,v]) => `<div class="bar-row"><div class="bar-lbl">${escapeHtml(c)}</div><div class="bar-track"><div class="bar-fill" style="width:${(v/maxClientVal)*100}%;"></div></div><div class="bar-val">${fmtMoney(v)}</div></div>`).join('') : '<div class="empty">Sem dados de pagamento ainda.</div>'}</div>
+    <div class="chart-card"><h3>Origem do faturamento</h3>${totalOrigem > 0 ? `<div class="bar-row"><div class="bar-lbl">Roble Creative</div><div class="bar-track"><div class="bar-fill" style="width:${(origemVals['Roble Creative']/totalOrigem)*100}%;"></div></div><div class="bar-val">${fmtMoney(origemVals['Roble Creative'])}</div></div><div class="bar-row"><div class="bar-lbl">Terceirizado</div><div class="bar-track"><div class="bar-fill" style="width:${(origemVals['Terceirizado']/totalOrigem)*100}%; background:var(--blue);"></div></div><div class="bar-val">${fmtMoney(origemVals['Terceirizado'])}</div></div>` : '<div class="empty">Sem dados ainda.</div>'}</div>
+    <div class="chart-card"><h3>Por tipo de serviço</h3>${typeEntries.length ? typeEntries.map(([t,v]) => `<div class="bar-row"><div class="bar-lbl">${escapeHtml(t)}</div><div class="bar-track"><div class="bar-fill" style="width:${(v/maxTypeVal)*100}%;"></div></div><div class="bar-val">${fmtMoney(v)}</div></div>`).join('') : '<div class="empty">Sem dados ainda.</div>'}</div>
+    <div class="analysis-card"><h3>Leitura da operação</h3><ul>${analysis.map(a => `<li>${a}</li>`).join('')}</ul></div>
+  `;
+}
+
+function renderFinanceiro() {
+  const jobs = state.jobs.filter(j => !j.archived);
+  const pending = jobs.filter(j => j.payStatus !== 'pago').sort((a,b) => { const da = a.payDueDate ? parseDate(a.payDueDate) : new Date('2999-12-31'); const db = b.payDueDate ? parseDate(b.payDueDate) : new Date('2999-12-31'); return da - db; });
+  const totalPending = pending.reduce((s,j) => s+(j.value||0), 0);
+  const vencidos = pending.filter(j => j.payDueDate && daysUntil(j.payDueDate) < 0);
+  return `
+    <h1>Financeiro</h1><p class="muted" style="margin-bottom: 24px;">Contas a receber</p>
+    <div class="dash-grid">
+      <div class="stat"><div class="label">A receber total</div><div class="value">${fmtMoney(totalPending)}</div></div>
+      <div class="stat"><div class="label">Vencidos</div><div class="value" style="color: ${vencidos.length ? 'var(--red)' : 'var(--text)'};">${vencidos.length}</div><div class="delta muted">${fmtMoney(vencidos.reduce((s,j)=>s+(j.value||0),0))}</div></div>
+      <div class="stat"><div class="label">Jobs pendentes</div><div class="value">${pending.length}</div></div>
+    </div>
+    <div class="panel">${pending.length ? pending.map(j => { const overdue = j.payDueDate && daysUntil(j.payDueDate) < 0; const pay = payBadge(j); return `<div class="row" data-job="${j.id}"><div><span class="state-pill"><span class="dot" style="background:${overdue ? 'var(--red)' : 'var(--gray)'};"></span>${pay.label}</span></div><div><div class="job-name">${escapeHtml(j.name)}</div><div class="job-sub">${escapeHtml(j.nfStatus === 'emitida' ? 'NF emitida' : 'NF ' + (j.nfStatus || 'pendente'))}</div></div><div class="client">${escapeHtml(j.client || '—')}</div><div class="date">${j.payDueDate ? fmtDate(j.payDueDate) : '—'}</div><div class="value">${fmtMoney(j.value)}</div><div>${overdue ? '<span class="pay-pill" style="background:#FFE5E3; color:var(--red);">vencido</span>' : '<span class="pay-pill">a receber</span>'}</div><div class="chevron">›</div></div>`; }).join('') : '<div class="empty">Nenhum pagamento pendente.</div>'}</div>
+  `;
+}
+
+/* =========================================================
+   DRAWER
+   ========================================================= */
+function openDrawer(jobId) {
+  ui.drawerJobId = jobId; ui.drawerTab = 'visao';
+  renderDrawer();
+  document.getElementById('drawer-bg').classList.add('open');
+  document.getElementById('drawer').classList.add('open');
+}
+function closeDrawer() {
+  ui.drawerJobId = null;
+  document.getElementById('drawer-bg').classList.remove('open');
+  document.getElementById('drawer').classList.remove('open');
+}
+function renderDrawer() {
+  const job = state.jobs.find(j => j.id === ui.drawerJobId);
+  if (!job) return;
+  document.getElementById('drawer-title').textContent = job.name;
+  document.querySelectorAll('.drawer-tabs button').forEach(b => { b.classList.toggle('active', b.dataset.tab === ui.drawerTab); });
+  const body = document.getElementById('drawer-body');
+  if (ui.drawerTab === 'visao') body.innerHTML = renderDrawerVisao(job);
+  else if (ui.drawerTab === 'detalhes') body.innerHTML = renderDrawerDetalhes(job);
+  else body.innerHTML = renderDrawerHistorico(job);
+  attachDrawerHandlers(job);
+}
+function renderDrawerVisao(job) {
+  const alerts = computeAlerts(job);
+  return `
+    <div class="next-step-box">
+      <label>Próximo passo</label>
+      <div class="text" contenteditable="true" id="next-step-edit">${escapeHtml(job.nextStep || 'Definir próximo passo')}</div>
+    </div>
+    ${alerts.length ? `<div style="margin-bottom: 20px;">${alerts.map(a => `<span class="alert-tag ${a.level === 'orange' ? 'warn' : a.level === 'gray' ? 'gray' : ''}" style="margin-right: 6px;">${a.label}</span>`).join('')}</div>` : ''}
+    <div class="drawer-section-title">Estado</div>
+    <div class="state-buttons">${STATES.map(s => `<button class="state-btn ${job.state === s.key ? 'current' : ''}" data-change-state="${s.key}"><span class="dot" style="background:${s.color};"></span>${s.label}</button>`).join('')}</div>
+    ${job.state === 'revisao' ? `<div class="drawer-section-title">Bola com</div><div class="state-buttons"><button class="state-btn ${job.ballWith === 'me' ? 'current' : ''}" data-ball="me">Eu (refazendo)</button><button class="state-btn ${job.ballWith === 'client' ? 'current' : ''}" data-ball="client">Cliente</button></div>` : ''}
+    <div class="drawer-section-title">Informações</div>
+    <div class="field-row">
+      <div class="field"><label>Cliente</label><input type="text" data-edit="client" value="${escapeAttr(job.client || '')}"></div>
+      <div class="field"><label>Prazo principal</label><input type="date" data-edit="deadline" value="${job.deadline || ''}"></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>Valor total</label><input type="number" data-edit="value" value="${job.value || 0}"></div>
+      <div class="field"><label>Origem</label><select data-edit="origem"><option value="Roble Creative" ${job.origem === 'Roble Creative' ? 'selected' : ''}>Roble Creative</option><option value="Terceirizado" ${job.origem === 'Terceirizado' ? 'selected' : ''}>Terceirizado</option></select></div>
+    </div>
+    ${job.followUpDate ? `<div class="field"><label>Follow-up agendado</label><input type="date" data-edit="followUpDate" value="${job.followUpDate}"></div>` : ''}
+    <div class="drawer-section-title">Financeiro</div>
+    <div class="field-row">
+      <div class="field"><label>Pagamento</label><select data-edit="payStatus">${PAY_STATUS.map(p => `<option value="${p.key}" ${job.payStatus === p.key ? 'selected' : ''}>${p.label}</option>`).join('')}</select></div>
+      <div class="field"><label>Nota fiscal</label><select data-edit="nfStatus">${NF_STATUS.map(n => `<option value="${n.key}" ${job.nfStatus === n.key ? 'selected' : ''}>${n.label}</option>`).join('')}</select></div>
+    </div>
+    <div class="field"><label>Data estimada de pagamento</label><input type="date" data-edit="payDueDate" value="${job.payDueDate || ''}"></div>
+    <div style="display: flex; gap: 8px; margin-top: 24px; flex-wrap: wrap;">
+      ${!job.archived ? `<button class="btn ghost" id="archive-btn">Arquivar</button>` : `<button class="btn ghost" id="unarchive-btn">Desarquivar</button>`}
+      <button class="btn ghost" id="delete-btn" style="color: var(--red);">Excluir</button>
+    </div>`;
+}
+function renderDrawerDetalhes(job) {
+  return `
+    <div class="field"><label>Nome do job</label><input type="text" data-edit="name" value="${escapeAttr(job.name)}"></div>
+    <div class="field"><label>Tipo de serviço</label><select data-edit="serviceType">${settings.serviceTypes.map(t => `<option value="${t}" ${job.serviceType === t ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+    <div class="field"><label>Modelo de cobrança</label><select data-edit="billingModel"><option value="a_vista" ${job.billingModel === 'a_vista' ? 'selected' : ''}>À vista</option><option value="sinal_restante" ${job.billingModel === 'sinal_restante' ? 'selected' : ''}>Sinal + restante</option><option value="mensal" ${job.billingModel === 'mensal' ? 'selected' : ''}>Mensal</option><option value="variavel" ${job.billingModel === 'variavel' ? 'selected' : ''}>Variável</option></select></div>
+    <div class="field"><label>Descrição</label><textarea data-edit="description">${escapeHtml(job.description || '')}</textarea></div>
+    <div class="field"><label>Links e anexos (um por linha)</label><textarea data-edit="links">${escapeHtml(job.links || '')}</textarea></div>
+    <div class="field"><label>Observações</label><textarea data-edit="notes">${escapeHtml(job.notes || '')}</textarea></div>
+    <div class="field"><label>Tags (separadas por vírgula)</label><input type="text" data-edit="tags" value="${escapeAttr(job.tags || '')}"></div>`;
+}
+function renderDrawerHistorico(job) {
+  const h = [...(job.history || [])].reverse();
+  if (!h.length) return '<div class="empty">Nenhum evento registrado ainda.</div>';
+  return h.map(e => `<div class="timeline-entry"><div class="dot-col"><div class="dot"></div></div><div class="text"><div class="title">${escapeHtml(e.title)}</div><div class="date">${new Date(e.at).toLocaleString('pt-BR')}</div></div></div>`).join('');
+}
+
+/* =========================================================
+   HANDLERS
+   ========================================================= */
+function attachHandlers() {
+  document.querySelectorAll('.row').forEach(r => { r.addEventListener('click', () => openDrawer(r.dataset.job)); });
+  document.querySelectorAll('[data-toggle]').forEach(el => { el.addEventListener('click', () => { const k = el.dataset.toggle; ui.collapsed[k] = !ui.collapsed[k]; render(); }); });
+  document.querySelectorAll('[data-mode]').forEach(b => { b.addEventListener('click', () => { ui.jobsViewMode = b.dataset.mode; render(); }); });
+  const flo = document.getElementById('flt-origem'); if (flo) flo.addEventListener('change', e => { ui.filters.origem = e.target.value; render(); });
+  const fls = document.getElementById('flt-state'); if (fls) fls.addEventListener('change', e => { ui.filters.state = e.target.value; render(); });
+  const flc = document.getElementById('flt-client'); if (flc) flc.addEventListener('change', e => { ui.filters.client = e.target.value; render(); });
+  const arch = document.getElementById('toggle-arch'); if (arch) arch.addEventListener('click', () => { ui.showArchived = !ui.showArchived; render(); });
+  document.querySelectorAll('.kanban-card').forEach(c => {
+    c.addEventListener('dragstart', e => { e.dataTransfer.setData('text/plain', c.dataset.job); c.classList.add('dragging'); });
+    c.addEventListener('dragend', () => c.classList.remove('dragging'));
+  });
+  document.querySelectorAll('.kanban-col').forEach(col => {
+    col.addEventListener('dragover', e => { e.preventDefault(); col.classList.add('drag-over'); });
+    col.addEventListener('dragleave', () => col.classList.remove('drag-over'));
+    col.addEventListener('drop', e => { e.preventDefault(); col.classList.remove('drag-over'); const id = e.dataTransfer.getData('text/plain'); changeJobState(id, col.dataset.state); });
+  });
+  const fjb = document.getElementById('first-job'); if (fjb) fjb.addEventListener('click', openNewJob);
+}
+function attachDrawerHandlers(job) {
+  document.querySelectorAll('.drawer-tabs button').forEach(b => { b.onclick = () => { ui.drawerTab = b.dataset.tab; renderDrawer(); }; });
+  const ns = document.getElementById('next-step-edit');
+  if (ns) ns.addEventListener('blur', () => { job.nextStep = ns.textContent.trim(); if (job.nextStep === 'Definir próximo passo') job.nextStep = ''; saveState(); toast('Salvo'); });
+  document.querySelectorAll('[data-change-state]').forEach(b => { b.onclick = () => changeJobState(job.id, b.dataset.changeState); });
+  document.querySelectorAll('[data-ball]').forEach(b => { b.onclick = () => { job.ballWith = b.dataset.ball; addHistory(job, `Bola passou para ${b.dataset.ball === 'me' ? 'mim' : 'cliente'}`); saveState(); renderDrawer(); render(); }; });
+  document.querySelectorAll('[data-edit]').forEach(inp => {
+    inp.addEventListener('change', () => {
+      const k = inp.dataset.edit; const v = inp.type === 'number' ? Number(inp.value) : inp.value;
+      job[k] = v;
+      if (k === 'payStatus' && v === 'pago') { job.paidAt = new Date().toISOString(); addHistory(job, 'Pagamento registrado como pago'); }
+      saveState(); render(); if (ui.drawerTab === 'visao') renderDrawer();
+    });
+  });
+  const arc = document.getElementById('archive-btn'); if (arc) arc.onclick = () => { if (confirm('Arquivar este job?')) { job.archived = true; addHistory(job, 'Arquivado'); saveState(); closeDrawer(); render(); } };
+  const unarc = document.getElementById('unarchive-btn'); if (unarc) unarc.onclick = () => { job.archived = false; addHistory(job, 'Desarquivado'); saveState(); closeDrawer(); render(); };
+  const del = document.getElementById('delete-btn'); if (del) del.onclick = () => { if (confirm('Excluir este job permanentemente?')) { state.jobs = state.jobs.filter(j => j.id !== job.id); saveState(); closeDrawer(); render(); } };
+}
+
+function changeJobState(jobId, newState) {
+  const job = state.jobs.find(j => j.id === jobId); if (!job || job.state === newState) return;
+  if (newState === 'revisao') { openModalRevisao(job, () => setNewState(job, newState)); return; }
+  if (job.state === 'revisao' && newState === 'producao') { openModalNovaData(job, () => setNewState(job, newState)); return; }
+  if (newState === 'entregue') { openModalChecklist(job, () => { job.deliveredAt = new Date().toISOString(); job.nfStatus = job.nfStatus || 'pendente'; setNewState(job, newState); }); return; }
+  setNewState(job, newState);
+}
+function setNewState(job, newState) {
+  const prev = job.state;
+  job.state = newState;
+  job.lastStateChange = new Date().toISOString();
+  addHistory(job, `Estado mudou de "${getState(prev).label}" para "${getState(newState).label}"`);
+  saveState();
+  if (ui.drawerJobId === job.id) renderDrawer();
+  render(); toast('Estado atualizado');
+}
+function addHistory(job, title) { job.history = job.history || []; job.history.push({ title, at: new Date().toISOString() }); }
+
+/* =========================================================
+   MODALS
+   ========================================================= */
+function openModal(html) {
+  const bg = document.getElementById('modal-bg');
+  bg.innerHTML = `<div class="modal">${html}</div>`;
+  bg.classList.add('open');
+  bg.onclick = e => { if (e.target === bg) closeModal(); };
+}
+function closeModal() { document.getElementById('modal-bg').classList.remove('open'); document.getElementById('modal-bg').innerHTML = ''; }
+
+function openNewJob() {
+  openModal(`
+    <div class="modal-header"><h2>Novo job</h2><button class="icon-btn" id="mod-close">✕</button></div>
+    <div class="modal-body">
+      <div class="field"><label>Nome do job *</label><input type="text" id="nj-name" placeholder="Ex: Campanha Verão 2026"></div>
+      <div class="field-row">
+        <div class="field"><label>Cliente *</label><input type="text" id="nj-client" list="client-list" placeholder="Ex: Marca XYZ"><datalist id="client-list">${uniqueClients().map(c => `<option value="${escapeAttr(c)}">`).join('')}</datalist></div>
+        <div class="field"><label>Origem *</label><select id="nj-origem"><option value="Roble Creative">Roble Creative</option><option value="Terceirizado">Terceirizado</option></select></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Tipo de serviço *</label><select id="nj-type">${settings.serviceTypes.map(t => `<option value="${t}">${t}</option>`).join('')}</select></div>
+        <div class="field"><label>Prazo principal *</label><input type="date" id="nj-deadline"></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Valor total *</label><input type="number" id="nj-value" placeholder="0"></div>
+        <div class="field"><label>Modelo de cobrança *</label><select id="nj-billing"><option value="a_vista">À vista</option><option value="sinal_restante">Sinal + restante</option><option value="mensal">Mensal</option><option value="variavel">Variável</option></select></div>
+      </div>
+      <p class="muted" style="font-size:12px;">Status, pagamento e NF são preenchidos automaticamente. Edite depois se precisar.</p>
+    </div>
+    <div class="modal-footer"><button class="btn ghost" id="mod-cancel">Cancelar</button><button class="btn" id="mod-save">Criar job</button></div>
+  `);
+  document.getElementById('mod-close').onclick = closeModal;
+  document.getElementById('mod-cancel').onclick = closeModal;
+  document.getElementById('nj-name').focus();
+  document.getElementById('mod-save').onclick = () => {
+    const name = document.getElementById('nj-name').value.trim();
+    const client = document.getElementById('nj-client').value.trim();
+    const origem = document.getElementById('nj-origem').value;
+    const type = document.getElementById('nj-type').value;
+    const deadline = document.getElementById('nj-deadline').value;
+    const value = Number(document.getElementById('nj-value').value) || 0;
+    const billing = document.getElementById('nj-billing').value;
+    if (!name || !client || !deadline) { toast('Preencha nome, cliente e prazo.'); return; }
+    const now = new Date().toISOString();
+    const job = { id: uid(), name, client, origem, serviceType: type, deadline, value, billingModel: billing, state: 'novo', payStatus: 'pendente', nfStatus: 'pendente', nextStep: '', createdAt: now, lastStateChange: now, archived: false, history: [{ title: 'Job criado', at: now }] };
+    state.jobs.push(job); saveState(); closeModal(); render();
+    toast('Job criado'); openDrawer(job.id);
+  };
+}
+
+function openModalRevisao(job, onConfirm) {
+  openModal(`
+    <div class="modal-header"><h2>Passar para "Em revisão"</h2><button class="icon-btn" id="mod-close">✕</button></div>
+    <div class="modal-body">
+      <div class="field"><label>Bola está com quem?</label><div class="state-buttons" id="ball-choice"><button class="state-btn" data-b="client">Cliente (aguardando retorno)</button><button class="state-btn" data-b="me">Eu (refazendo / alterando)</button></div></div>
+      <div class="field" id="fu-field" style="display:none;"><label>Data de follow-up *</label><input type="date" id="nj-fu"><p class="muted" style="font-size:12px; margin-top:4px;">Quando você vai cobrar retorno do cliente?</p></div>
+      <div class="field" id="nd-field" style="display:none;"><label>Nova data de entrega *</label><input type="date" id="nj-nd"></div>
+    </div>
+    <div class="modal-footer"><button class="btn ghost" id="mod-cancel">Cancelar</button><button class="btn" id="mod-save" disabled style="opacity:0.4;">Confirmar</button></div>
+  `);
+  let chosen = null;
+  document.getElementById('mod-close').onclick = closeModal;
+  document.getElementById('mod-cancel').onclick = closeModal;
+  document.querySelectorAll('#ball-choice button').forEach(b => {
+    b.onclick = () => { chosen = b.dataset.b; document.querySelectorAll('#ball-choice button').forEach(x => x.classList.remove('current')); b.classList.add('current'); document.getElementById('fu-field').style.display = chosen === 'client' ? 'block' : 'none'; document.getElementById('nd-field').style.display = chosen === 'me' ? 'block' : 'none'; document.getElementById('mod-save').disabled = false; document.getElementById('mod-save').style.opacity = '1'; };
+  });
+  document.getElementById('mod-save').onclick = () => {
+    if (!chosen) return;
+    job.ballWith = chosen;
+    if (chosen === 'client') { const fu = document.getElementById('nj-fu').value; if (!fu) { toast('Defina a data de follow-up.'); return; } job.followUpDate = fu; }
+    else { const nd = document.getElementById('nj-nd').value; if (!nd) { toast('Defina a nova data de entrega.'); return; } job.deadline = nd; }
+    closeModal(); onConfirm();
+  };
+}
+
+function openModalNovaData(job, onConfirm) {
+  openModal(`
+    <div class="modal-header"><h2>Nova data de entrega</h2><button class="icon-btn" id="mod-close">✕</button></div>
+    <div class="modal-body"><p class="muted" style="margin-bottom:16px;">Ao voltar para produção a partir de revisão, defina quando você vai entregar a alteração.</p><div class="field"><label>Novo prazo *</label><input type="date" id="nj-nd" value="${job.deadline}"></div></div>
+    <div class="modal-footer"><button class="btn ghost" id="mod-cancel">Cancelar</button><button class="btn" id="mod-save">Confirmar</button></div>
+  `);
+  document.getElementById('mod-close').onclick = closeModal;
+  document.getElementById('mod-cancel').onclick = closeModal;
+  document.getElementById('mod-save').onclick = () => { const nd = document.getElementById('nj-nd').value; if (!nd) { toast('Defina a nova data.'); return; } job.deadline = nd; job.ballWith = null; closeModal(); onConfirm(); };
+}
+
+function openModalChecklist(job, onConfirm) {
+  const checked = job.checklist || {};
+  openModal(`
+    <div class="modal-header"><h2>Checklist final</h2><button class="icon-btn" id="mod-close">✕</button></div>
+    <div class="modal-body"><p class="muted" style="margin-bottom:16px;">Confirme a conferência final antes de marcar como entregue.</p><ul class="checklist" id="chklist">${CHECKLIST_TEMPLATE.map(c => `<li class="${checked[c.key] ? 'done' : ''}" data-k="${c.key}"><span class="check-box">${checked[c.key] ? '✓' : ''}</span><span class="txt">${c.label}</span></li>`).join('')}</ul></div>
+    <div class="modal-footer"><button class="btn ghost" id="mod-cancel">Cancelar</button><button class="btn" id="mod-save">Marcar como entregue</button></div>
+  `);
+  const tmp = {...checked};
+  document.getElementById('mod-close').onclick = closeModal;
+  document.getElementById('mod-cancel').onclick = closeModal;
+  document.querySelectorAll('#chklist li').forEach(li => { li.onclick = () => { const k = li.dataset.k; tmp[k] = !tmp[k]; li.classList.toggle('done', !!tmp[k]); li.querySelector('.check-box').textContent = tmp[k] ? '✓' : ''; }; });
+  document.getElementById('mod-save').onclick = () => {
+    const allChecked = CHECKLIST_TEMPLATE.every(c => c.key === 'clean' ? true : tmp[c.key]);
+    if (!allChecked) { if (!confirm('Nem todos os itens foram marcados. Marcar com ressalva mesmo assim?')) return; }
+    job.checklist = tmp; closeModal(); onConfirm();
+  };
+}
+
+function openSettings() {
+  const lastBackup = localStorage.getItem(LAST_BACKUP_KEY);
+  const daysSinceBackup = lastBackup ? Math.floor((Date.now() - Number(lastBackup)) / (1000*60*60*24)) : null;
+  const hasFSA = 'showSaveFilePicker' in window;
+
+  const fileSection = hasFSA ? (fileHandle ? `
+    <p class="muted" style="font-size:12px; margin-bottom:10px;">
+      <strong style="color: var(--green);">● Arquivo vinculado:</strong> ${escapeHtml(fileHandle.name)}<br>
+      Cada mudança grava automaticamente nesse arquivo.
+    </p>
+    <div style="display:flex; gap:8px; flex-wrap: wrap;">
+      <button class="btn ghost" id="export-json">Exportar cópia</button>
+      <button class="btn ghost" id="unlink-file" style="color: var(--red);">Desvincular</button>
+    </div>
+  ` : `
+    <p class="muted" style="font-size:12px; margin-bottom:10px;">
+      Ainda não há arquivo vinculado — os dados estão apenas no navegador.<br>
+      Vincule um arquivo <code>.json</code> para ter os dados no seu Mac, portáteis e sob seu controle.
+    </p>
+    <div style="display:flex; gap:8px; flex-wrap: wrap;">
+      <button class="btn" id="link-file">Vincular arquivo local</button>
+      <button class="btn ghost" id="export-json">Exportar backup</button>
+      <button class="btn ghost" id="import-json">Importar backup</button>
+    </div>
+  `) : `
+    <p class="muted" style="font-size:12px; margin-bottom:10px;">
+      Seu navegador não suporta salvar em arquivo local automaticamente.<br>
+      Use o backup manual abaixo.
+    </p>
+    <div style="display:flex; gap:8px; flex-wrap: wrap;">
+      <button class="btn" id="export-json">Exportar backup JSON</button>
+      <button class="btn ghost" id="import-json">Importar backup</button>
+    </div>
+  `;
+
+  openModal(`
+    <div class="modal-header"><h2>Ajustes</h2><button class="icon-btn" id="mod-close">✕</button></div>
+    <div class="modal-body">
+      <div class="drawer-section-title" style="margin-top:0;">Capacidade (calibração pessoal)</div>
+      <p class="muted" style="font-size:12px; margin-bottom: 14px;">Ajuste esses números com base no que é saudável para você. O termômetro usa isso para calcular a pressão da semana.</p>
+      <div class="settings-row"><div><div class="label">Jobs ativos saudáveis</div><div class="desc">total em produção simultânea</div></div><input type="number" id="cap-active" value="${settings.capacityActive}"></div>
+      <div class="settings-row"><div><div class="label">Revisões simultâneas comigo</div><div class="desc">"Em revisão" com bola comigo</div></div><input type="number" id="cap-review" value="${settings.capacityReview}"></div>
+      <div class="settings-row"><div><div class="label">Entregas por semana confortáveis</div><div class="desc">deadlines em 7 dias</div></div><input type="number" id="cap-weekly" value="${settings.capacityWeekly}"></div>
+
+      <div class="drawer-section-title">Arquivo de dados</div>
+      ${fileSection}
+      <p class="muted" style="font-size:11px; margin-top:10px;">
+        ${lastBackup ? `Última gravação: ${daysSinceBackup === 0 ? 'hoje' : daysSinceBackup === 1 ? 'ontem' : daysSinceBackup + 'd atrás'}` : 'Nenhuma gravação ainda'}
+      </p>
+      <input type="file" id="file-input" accept="application/json" style="display:none;">
+
+      <div class="drawer-section-title">Dados</div>
+      <p class="muted" style="font-size:12px;">Total: <strong>${state.jobs.length}</strong> jobs · <strong>${state.jobs.filter(j => j.archived).length}</strong> arquivados · <strong>${uniqueClients().length}</strong> clientes</p>
+      <button class="btn ghost" id="reset-all" style="color: var(--red); margin-top: 12px;">Apagar tudo</button>
+    </div>
+    <div class="modal-footer"><button class="btn" id="save-settings">Salvar ajustes</button></div>
+  `);
+  document.getElementById('mod-close').onclick = closeModal;
+  document.getElementById('save-settings').onclick = () => {
+    settings.capacityActive = Number(document.getElementById('cap-active').value) || 8;
+    settings.capacityReview = Number(document.getElementById('cap-review').value) || 3;
+    settings.capacityWeekly = Number(document.getElementById('cap-weekly').value) || 4;
+    saveSettings(); closeModal(); render(); toast('Ajustes salvos');
+  };
+  const ej = document.getElementById('export-json'); if (ej) ej.onclick = exportJSON;
+  const ij = document.getElementById('import-json'); if (ij) ij.onclick = () => document.getElementById('file-input').click();
+  const fi = document.getElementById('file-input'); if (fi) fi.onchange = e => {
+    const f = e.target.files[0]; if (!f) return;
+    const reader = new FileReader();
+    reader.onload = ev => { try { const data = JSON.parse(ev.target.result); if (!data.jobs || !Array.isArray(data.jobs)) throw new Error('Formato inválido'); if (confirm(`Importar ${data.jobs.length} jobs? Dados atuais serão substituídos.`)) { state = data; saveState(); closeModal(); render(); toast('Backup importado'); } } catch (err) { toast('Arquivo inválido.'); } };
+    reader.readAsText(f);
+  };
+  const lf = document.getElementById('link-file'); if (lf) lf.onclick = linkFile;
+  const uf = document.getElementById('unlink-file'); if (uf) uf.onclick = async () => { if (confirm('Desvincular? Os dados continuam no navegador.')) { await unlinkFile(); closeModal(); openSettings(); } };
+  document.getElementById('reset-all').onclick = () => {
+    if (confirm('Apagar TODOS os dados? Isso é irreversível.')) { if (confirm('Tem certeza ABSOLUTA? Última chance.')) { state = { jobs: [] }; saveState(); closeModal(); render(); toast('Dados apagados'); } }
+  };
+}
+
+function exportJSON() {
+  const data = { exportedAt: new Date().toISOString(), jobs: state.jobs, settings };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `operacao-backup-${new Date().toISOString().slice(0,10)}.json`;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  localStorage.setItem(LAST_BACKUP_KEY, String(Date.now()));
+  toast('Backup baixado');
+}
+
+/* =========================================================
+   WELCOME (primeira abertura)
+   ========================================================= */
+function showWelcome() {
+  document.getElementById('welcome-bg').style.display = 'flex';
+}
+function hideWelcome() {
+  document.getElementById('welcome-bg').style.display = 'none';
+  localStorage.setItem(WELCOME_SEEN_KEY, '1');
+}
+
+/* =========================================================
+   BOOT
+   ========================================================= */
+document.querySelectorAll('nav.tabs button').forEach(b => { b.addEventListener('click', () => { ui.view = b.dataset.view; ui.showArchived = false; render(); }); });
+document.getElementById('fab-new').addEventListener('click', openNewJob);
+document.getElementById('drawer-close').addEventListener('click', closeDrawer);
+document.getElementById('drawer-bg').addEventListener('click', closeDrawer);
+document.getElementById('open-settings').addEventListener('click', openSettings);
+document.getElementById('thermo-chip').addEventListener('click', () => { ui.view = 'hoje'; render(); setTimeout(() => { const el = document.getElementById('thermo-panel-inline'); if (el) el.scrollIntoView({behavior:'smooth', block:'start'}); }, 100); });
+document.getElementById('file-indicator').addEventListener('click', async () => {
+  if (!fileHandle) return;
+  const perm = fileHandle.queryPermission ? await fileHandle.queryPermission({mode:'readwrite'}) : 'granted';
+  if (perm !== 'granted') { await reauthorizeFile(); }
+  else { openSettings(); }
+});
+document.getElementById('welcome-link').addEventListener('click', linkFile);
+document.getElementById('welcome-skip').addEventListener('click', hideWelcome);
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { closeDrawer(); closeModal(); }
+  if (e.key === 'n' && !e.target.closest('input, textarea, [contenteditable]')) { openNewJob(); }
+});
+
+(async function boot() {
+  // Tenta restaurar arquivo vinculado
+  const restored = await restoreFileHandle();
+
+  // Primeira abertura: mostra welcome se tem FSA API, ainda não viu welcome e não tem arquivo
+  const seenWelcome = localStorage.getItem(WELCOME_SEEN_KEY);
+  const hasFSA = 'showSaveFilePicker' in window;
+  if (hasFSA && !seenWelcome && !restored) {
+    showWelcome();
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>
